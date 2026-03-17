@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>حجز الحلاقة</title>
+
+<style>
+
+body{
+font-family:Arial;
+margin:0;
+background:linear-gradient(-45deg,#ff512f,#dd2476,#1fa2ff,#12d8fa);
+background-size:400% 400%;
+animation:bg 10s infinite;
+text-align:center;
+color:white;
+}
+
+@keyframes bg{
+0%{background-position:0% 50%;}
+50%{background-position:100% 50%;}
+100%{background-position:0% 50%;}
+}
+
+.container{
+max-width:420px;
+margin:auto;
+padding:20px;
+}
+
+.card{
+background:white;
+color:black;
+padding:20px;
+border-radius:15px;
+margin-top:20px;
+box-shadow:0 10px 20px rgba(0,0,0,0.3);
+}
+
+input{
+width:90%;
+padding:12px;
+margin:8px;
+border-radius:10px;
+border:1px solid #ccc;
+font-size:16px;
+}
+
+button{
+padding:12px 20px;
+margin:8px;
+border:none;
+border-radius:10px;
+font-size:16px;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{transform:scale(1.05);}
+
+.clientBtn{background:#27ae60;color:white;}
+.barberBtn{background:#e67e22;color:white;}
+.bookBtn{background:#3498db;color:white;width:95%;}
+.deleteBtn{background:red;color:white;margin-top:5px;}
+
+.stats{
+background:#222;
+color:#fff;
+padding:10px;
+border-radius:10px;
+margin-top:10px;
+}
+
+ul{list-style:none;padding:0;}
+
+li{
+background:#f1f1f1;
+margin:10px;
+padding:12px;
+border-radius:10px;
+text-align:right;
+}
+
+/* نافذة عامة */
+.modal{
+display:none;
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.6);
+justify-content:center;
+align-items:center;
+z-index:1000;
+}
+
+.modalBox{
+background:white;
+color:black;
+padding:25px;
+border-radius:15px;
+width:80%;
+max-width:300px;
+text-align:center;
+animation:pop 0.3s ease;
+}
+
+@keyframes pop{
+from{transform:scale(0.7);opacity:0;}
+to{transform:scale(1);opacity:1;}
+}
+
+.modalBox button{
+width:90%;
+}
+
+.confirmBtn{background:#27ae60;color:white;}
+.cancelBtn{background:#e74c3c;color:white;}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>💈 نظام الحلاقة</h1>
+
+<button class="clientBtn" onclick="showClient()">واجهة الزبون</button>
+<button class="barberBtn" onclick="openLogin()">واجهة الحلاق</button>
+
+<div id="client" class="card" style="display:none">
+<h2>حجز موعد</h2>
+
+<input id="first" placeholder="الاسم">
+<input id="last" placeholder="اللقب">
+<input id="phone" placeholder="رقم الهاتف">
+<input id="date" placeholder="مثال: 2026/03/20">
+
+<button class="bookBtn" onclick="book()">حجز</button>
+</div>
+
+<div id="barber" class="card" style="display:none">
+<h2>📅 المواعيد</h2>
+
+<div class="stats">
+عدد زبائن اليوم: <span id="todayCount">0</span>
+</div>
+
+<ul id="appointments"></ul>
+</div>
+
+</div>
+
+<!-- نافذة تسجيل الدخول -->
+<div id="loginModal" class="modal">
+<div class="modalBox">
+<h3>🔐 دخول الحلاق</h3>
+<input id="passwordInput" placeholder="كلمة السر">
+<button class="confirmBtn" onclick="loginBarber()">دخول</button>
+<button class="cancelBtn" onclick="closeLogin()">إلغاء</button>
+</div>
+</div>
+
+<!-- نافذة حذف -->
+<div id="deleteModal" class="modal">
+<div class="modalBox">
+<h3>⚠️ حذف الموعد؟</h3>
+<button class="confirmBtn" onclick="confirmDelete()">نعم</button>
+<button class="cancelBtn" onclick="closeDelete()">إلغاء</button>
+</div>
+</div>
+
+<!-- نافذة نجاح -->
+<div id="popup" class="modal">
+<div class="modalBox">
+✅ تم حجز موعدك
+</div>
+</div>
+
+<script>
+
+let data = JSON.parse(localStorage.getItem("appointments")) || [];
+let deleteIndex = null;
+
+function save(){
+localStorage.setItem("appointments",JSON.stringify(data));
+}
+
+function showClient(){
+document.getElementById("client").style.display="block";
+document.getElementById("barber").style.display="none";
+}
+
+function openLogin(){
+document.getElementById("loginModal").style.display="flex";
+}
+
+function closeLogin(){
+document.getElementById("loginModal").style.display="none";
+}
+
+function loginBarber(){
+let pass=document.getElementById("passwordInput").value;
+
+if(pass==="adman2027"){
+closeLogin();
+showBarber();
+}else{
+alert("كلمة السر خاطئة");
+}
+}
+
+function showBarber(){
+document.getElementById("barber").style.display="block";
+document.getElementById("client").style.display="none";
+render();
+}
+
+function showPopup(){
+let p=document.getElementById("popup");
+p.style.display="flex";
+setTimeout(()=>{p.style.display="none";},2000);
+}
+
+function book(){
+
+let first=document.getElementById("first").value;
+let last=document.getElementById("last").value;
+let phone=document.getElementById("phone").value;
+let date=document.getElementById("date").value;
+
+if(!first||!last||!phone||!date){
+alert("املأ كل المعلومات");
+return;
+}
+
+data.push({first,last,phone,date});
+save();
+
+showPopup();
+
+document.getElementById("first").value="";
+document.getElementById("last").value="";
+document.getElementById("phone").value="";
+document.getElementById("date").value="";
+}
+
+function render(){
+
+let list=document.getElementById("appointments");
+let todayCount=0;
+
+list.innerHTML="";
+let today=new Date().toISOString().slice(0,10);
+
+data.forEach((a,index)=>{
+
+if(a.date.includes(today)){
+todayCount++;
+}
+
+let li=document.createElement("li");
+
+li.innerHTML=
+"<b>"+a.first+" "+a.last+"</b><br>"+
+"📞 "+a.phone+"<br>"+
+"📅 "+a.date+
+"<br><button class='deleteBtn' onclick='askDelete("+index+")'>حذف</button>";
+
+list.appendChild(li);
+
+});
+
+document.getElementById("todayCount").textContent=todayCount;
+
+}
+
+function askDelete(i){
+deleteIndex=i;
+document.getElementById("deleteModal").style.display="flex";
+}
+
+function closeDelete(){
+document.getElementById("deleteModal").style.display="none";
+}
+
+function confirmDelete(){
+data.splice(deleteIndex,1);
+save();
+render();
+closeDelete();
+}
+
+</script>
+
+</body>
+  </html>
